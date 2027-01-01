@@ -80,3 +80,21 @@ await new Promise(x=>{let i=new Image();i.onload=i.onerror=x;i.src=img});
 return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
 };
 </script>
+<script>
+const _f2=window.fetch;
+window.fetch=async(u,o)=>{
+if(u!=='/api/create')return _f2(u,o);
+const fd=o.body;
+let p=fd.get('prompt')||'';
+let s=fd.get('style')||'';
+let r=fd.get('ratio')||'1:1';
+let w=768,h=768;
+if(r.includes('9:16')){w=432;h=768}
+else if(r.includes('16:9')){w=768;h=432}
+else if(r.includes('3:4')){w=576;h=768}
+else if(r.includes('4:3')){w=768;h=576}
+let img='https://image.pollinations.ai/prompt/'+encodeURIComponent(p+', '+s+' style')+'?width='+w+'&height='+h+'&seed='+Math.floor(Math.random()*99999);
+await new Promise(x=>{let i=new Image();i.onload=i.onerror=x;i.src=img});
+return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
+};
+</script>
