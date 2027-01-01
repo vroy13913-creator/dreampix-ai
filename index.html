@@ -62,3 +62,21 @@ function renderSaved(){const list=JSON.parse(localStorage.getItem('dreampixSaved
 window.downloadSaved=i=>{const x=JSON.parse(localStorage.getItem('dreampixSaved')||'[]')[i];if(x){const a=document.createElement('a');a.href=x.image;a.download='dreampix-saved.png';a.click();}};
 renderSaved();
 </script></body></html>
+<script>
+const _f=window.fetch;
+window.fetch=async(u,o)=>{
+if(u!=='/api/create')return _f(u,o);
+const fd=o.body;
+let p=fd.get('prompt')||'';
+let s=fd.get('style')||'';
+let r=fd.get('ratio')||'1:1';
+let w=1024,h=1024;
+if(r.includes('9:16')){w=576;h=1024}
+else if(r.includes('16:9')){w=1024;h=576}
+else if(r.includes('3:4')){w=768;h=1024}
+else if(r.includes('4:3')){w=1024;h=768}
+let img='https://image.pollinations.ai/prompt/'+encodeURIComponent(p+', '+s+' style')+'?width='+w+'&height='+h+'&seed='+Date.now()+'&nologo=true';
+await new Promise(x=>{let i=new Image();i.onload=i.onerror=x;i.src=img});
+return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
+};
+</script>
