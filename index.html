@@ -98,3 +98,42 @@ await new Promise(x=>{let i=new Image();i.onload=i.onerror=x;i.src=img});
 return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
 };
 </script>
+<script>
+const _f3=window.fetch;
+window.fetch=async(u,o)=>{
+if(u!=='/api/create')return _f3(u,o);
+const fd=o.body;let file=null;
+for(let [k,v] of fd.entries()){if(v instanceof File&&v.size>0)file=v}
+if(!file)return _f3(u,o);
+let p=fd.get('prompt')||'';
+let box=document.createElement('div');
+box.style='position:fixed;inset:auto 10px 10px 10px;background:#111;color:#fff;padding:14px;border-radius:12px;z-index:9999;text-align:center;font-family:sans-serif';
+box.textContent='Teri photo edit ho rahi hai, page band mat karna...';
+document.body.appendChild(box);
+try{
+let bmp=await createImageBitmap(file);
+let sc=Math.min(512/bmp.width,512/bmp.height,1);
+let w=Math.max(64,Math.round(bmp.width*sc/64)*64);
+let h=Math.max(64,Math.round(bmp.height*sc/64)*64);
+let c=document.createElement('canvas');c.width=w;c.height=h;
+c.getContext('2d').drawImage(bmp,0,0,w,h);
+let b64=c.toDataURL('image/webp',0.85).split(',')[1];
+let head={'apikey':'0000000000','Client-Agent':'DreamPixAI:1:github','Content-Type':'application/json'};
+let res=await _f3('https://aihorde.net/api/v2/generate/async',{method:'POST',headers:head,body:JSON.stringify({prompt:p+', same person, same face, photorealistic',params:{width:w,height:h,steps:25,cfg_scale:7,denoising_strength:0.5,n:1},nsfw:false,censor_nsfw:true,r2:true,source_image:b64,source_processing:'img2img'})});
+let job=await res.json();
+if(!job.id)throw new Error(job.message||'Request refuse ho gayi');
+for(let i=0;i<180;i++){
+await new Promise(x=>setTimeout(x,5000));
+let chk=await (await _f3('https://aihorde.net/api/v2/generate/check/'+job.id,{headers:head})).json();
+box.textContent='Edit ho raha hai... line me number: '+(chk.queue_position??'-')+', andaaz time: '+(chk.wait_time??'-')+' second';
+if(chk.done)break;
+if(chk.faulted)throw new Error('Edit fail ho gaya, fir try kar');
+}
+let st=await (await _f3('https://aihorde.net/api/v2/generate/status/'+job.id,{headers:head})).json();
+let img=st.generations[0].img;
+if(!img.startsWith('http'))img='data:image/webp;base64,'+img;
+box.remove();
+return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
+}catch(e){box.remove();throw e}
+};
+</script>
