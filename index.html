@@ -160,3 +160,27 @@ let img=d.url||('data:image/png;base64,'+d.b64_json);
 return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
 };
 </script>
+<script>
+const _f5=window.fetch;
+window.fetch=async(u,o)=>{
+if(u!=='/api/create')return _f5(u,o);
+const fd=o.body;let file=null;
+for(let [k,v] of fd.entries()){if(v instanceof File&&v.size>0)file=v}
+if(!file)return _f5(u,o);
+let key=localStorage.getItem('dp_key');
+if(!key){key=prompt('Apni Pollinations key paste karo');if(!key)throw new Error('Key nahi di');key=key.trim();localStorage.setItem('dp_key',key)}
+let bmp=await createImageBitmap(file);
+let sc=Math.min(1024/bmp.width,1024/bmp.height,1);
+let c=document.createElement('canvas');
+c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+let dataUrl=c.toDataURL('image/jpeg',0.85);
+let p=fd.get('prompt')||'';
+let res=await _f5('https://gen.pollinations.ai/v1/images/edits',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'black-forest-labs/flux.2-klein-4b',image:[{image_url:dataUrl}],prompt:p+', keep the same face and same person',size:'1024x1024',response_format:'url'})});
+let data=await res.json().catch(()=>({}));
+if(!res.ok){if(res.status==401||res.status==402)localStorage.removeItem('dp_key');throw new Error(data.error?.message||('Error '+res.status))}
+let d=data.data[0];
+let img=d.url||('data:image/png;base64,'+d.b64_json);
+return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
+};
+</script>
