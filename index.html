@@ -137,3 +137,26 @@ return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'applic
 }catch(e){box.remove();throw e}
 };
 </script>
+<script>
+const _f4=window.fetch;
+window.fetch=async(u,o)=>{
+if(u!=='/api/create')return _f4(u,o);
+const fd=o.body;let file=null;
+for(let [k,v] of fd.entries()){if(v instanceof File&&v.size>0)file=v}
+if(!file)return _f4(u,o);
+let key=localStorage.getItem('dp_key');
+if(!key){key=prompt('Apni Pollinations key paste karo (sirf pehli baar)');if(!key)throw new Error('Key nahi di');key=key.trim();localStorage.setItem('dp_key',key)}
+let p=fd.get('prompt')||'';
+let body=new FormData();
+body.append('image',file);
+body.append('prompt',p+', keep the same face and same person');
+body.append('model','black-forest-labs/flux.2-klein-4b');
+body.append('size','1024x1024');
+let res=await _f4('https://gen.pollinations.ai/v1/images/edits',{method:'POST',headers:{'Authorization':'Bearer '+key},body});
+let data=await res.json().catch(()=>({}));
+if(!res.ok){if(res.status==401||res.status==402)localStorage.removeItem('dp_key');throw new Error(data.error?.message||('Error '+res.status))}
+let d=data.data[0];
+let img=d.url||('data:image/png;base64,'+d.b64_json);
+return new Response(JSON.stringify({image:img}),{headers:{'Content-Type':'application/json'}});
+};
+</script>
